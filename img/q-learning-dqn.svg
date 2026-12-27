@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420" width="800" height="420">
+<title>One experience updates a Q-table to 5.6 and a single neuron to 5.48</title>
+<path fill="#122f38" d="M0 0H800V420H0z"/>
+<g font-family="monospace" text-anchor="middle" fill="#98f4cd">
+<text x="400" y="89" font-size="24">Q-LEARNING  /  DQN</text>
+<text x="400" y="158" font-size="34" fill="white">Q = 5   →   target = 11</text>
+<path stroke="#de9b49" stroke-width="4" fill="none" d="M400 183v24H240v28m160-28h160v28"/>
+<text x="240" y="278" font-size="24">Q-table</text><text x="560" y="278" font-size="24">One neuron</text>
+<g font-size="50" fill="white"><text x="240" y="340">5.60</text><text x="560" y="340">5.48</text></g></g></svg>

@@ -12,6 +12,7 @@ project:
   resources:
     - notes/*.png              # pictures next to the notebooks; Quarto misses ones placed with an <img> tag
     - notes/optimizer-playground.html
+    - notes/q-learning-dqn.html
     - notes/relu-boundary-lab.html
     - js/pixel-bg.js             # the moving background, and the three.js and font files it and the theme need
     - vendor/three/*
