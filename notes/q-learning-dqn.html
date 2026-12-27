@@ -1,0 +1,151 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Q-learning & DQN · ML Journal</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:960px;padding:4vw;background:#faf9f4;color:#172d35;font:16px/1.55 system-ui}h1,h2{line-height:1.15;letter-spacing:-.04em}h1{font-size:clamp(36px,6vw,65px);margin:16px 0}h2{font-size:26px;margin-top:36px}small,b,a,summary{color:#006a60}small{font:bold 13px monospace;letter-spacing:2px}nav{display:flex;gap:18px;flex-wrap:wrap}article,section{padding:20px;background:white;border:1px solid #d5ded9;border-radius:14px;min-width:0}section,pre{background:#122f38;color:white}section b{color:#98f4cd}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}p{margin:10px 0 16px}code,pre,output{font:15px/1.65 ui-monospace,monospace}code,output{display:block;background:#e3f4ea;color:#084e43;border-radius:8px;padding:10px;overflow-wrap:anywhere}pre{padding:18px;border-radius:12px;overflow:auto}summary,button{cursor:pointer;font-weight:650}details{padding:12px 0;border-bottom:1px solid #cad7d5}input{accent-color:#12bd90;vertical-align:middle}label{display:inline-block;margin:8px 14px 8px 0}button{border:none;padding:7px 14px;border-radius:7px}output{margin-top:10px;white-space:pre-line}footer{margin:28px 0} @media(max-width:670px){.grid{grid-template-columns:1fr}}@media print{nav,button{display:none}body{padding:0;font-size:10pt}section,pre{color:black;background:white}section b{color:black}article,section,pre,details{break-inside:avoid}pre{white-space:pre-wrap}h2{break-after:avoid}}
+main{max-width:800px;margin:auto}h3{margin:25px 0 8px;font-size:19px}h2{border-top:1px solid #bacac6;padding-top:22px}blockquote{font:italic 22px/1.4 Georgia;color:#006a60;margin:18px 0;padding:6px 16px;border-left:4px solid #de9b49}table{width:100%;border-collapse:collapse;font-size:15px}td,th{text-align:left;padding:9px 5px;border-bottom:1px solid #d5ded9}th{color:#006a60}section{text-align:center}section p:last-child{margin-bottom:0}nav a{text-decoration:none;border-bottom:2px solid #de9b49}details p{margin:10px 0}summary{margin-bottom:6px}h2,h3{break-after:avoid} @media(max-width:500px){td,th{font-size:13px}nav{gap:10px}article{padding:14px}} </style>
+<body><main><header><small>ML JOURNAL &nbsp; / &nbsp; REINFORCEMENT LEARNING</small>
+<h1>Q-learning &amp; DQN</h1>
+<blockquote>Main DFS se saare raste explore karta, phir dp[s][a] mein answer memoize kar leta.</blockquote>
+<p>Isi idea se shuru karte hain. Agar robot ko map hi nahi mila, toh woh <b>dp[s][a] mein pehli value kya likhega?</b> Aur agar table mein jagah hi khatam ho jaaye?</p>
+<nav><a href="#dfs">DFS → DP</a><a href="#td">Office trip</a><a href="#core">V aur Q</a><a href="#ewa">EWA</a><a href="#deep">DQN</a><a href="#step">5 → 5.48</a><a href="#memory">Replay</a><a href="#quiz">Self-test</a></nav></header>
+<h2 id="dfs">01 &nbsp; Right ya Down?</h2>
+<p>Robot start par hai. Right jao ya Down, pehle step par −1 milega. Trophy wale step par +10 milta hai aur game khatam. Agar abhi ka reward same hai, toh better action kaise pata chalega?</p>
+<div class="grid"><article><b>Seedha trophy tak</b><p>Right → Right → Right</p><code>−1 − 1 + 10 = 8</code></article><article><b>Pehle ek chakkar</b><p>Down → Up → Right → Right → Right</p><code>−1 − 1 − 1 − 1 + 10 = 6</code></article></div>
+<p>DFS se dono paths explore kiye toh farq dikha. Ek poore path par mile rewards ka discounted sum <b>return</b> hai. Ab har agle step ka weight pichhle ka 90% rakho.</p>
+<code>Gₜ = rₜ₊₁ + γrₜ₊₂ + γ²rₜ₊₃ + …<br>Right path = −1 + 0.9(−1) + 0.9²(10) = 6.2</code>
+<h3>Last step ka answer reuse kar sakte hain?</h3>
+<section><b>S₀ &nbsp; → &nbsp; S₁ &nbsp; → &nbsp; S₂ &nbsp; → &nbsp; Trophy</b><p>Har state se Right best hai. End se start ki taraf calculate karo.</p></section>
+<table><tr><th>Entry</th><th>Abhi + aage ka best return</th><th>Value</th></tr><tr><td>dp[S₂][R]</td><td>10 + 0</td><td>10</td></tr><tr><td>dp[S₁][R]</td><td>−1 + 0.9 × 10</td><td>8</td></tr><tr><td>dp[S₀][R]</td><td>−1 + 0.9 × 8</td><td>6.2</td></tr></table>
+<p>Yahi Bellman equation ka idea hai. Aage ka answer mil gaya toh poora path dobara explore karne ki zarurat nahi. Deterministic case mein ye recurrence hai.</p>
+<code>Q*(s,a) = r + γ maxₐ′ Q*(s′,a′)</code>
+<p>Lekin robot ko map nahi pata. Pehli baar S₀ se S₁ aaya, reward −1 mila aur S₁ ki saari entries zero hain. Target abhi −1 banega. <b>6.2 tak kaise pahunchega?</b> Iske liye office wali journey yaad karo.</p>
+<h2 id="td">02 &nbsp; Office pahunchne se pehle kya seekh sakte ho?</h2>
+<section><b>Start (A) → Crossing (B) → Bridge (C) → Office (D)</b><p>Actual time &nbsp; 10 min &nbsp; + &nbsp; 20 min &nbsp; + &nbsp; 15 min</p></section>
+<p>Yahan hum travel time predict kar rahe hain. γ = 1. Nikalte waqt estimate tha A se 30 min, B se 25 min, C se 10 min. Office par remaining time 0 hai.</p>
+<blockquote>Ye 45 kahan se aaya?</blockquote>
+<p><b>Monte Carlo (MC).</b> Office pahunch kar ghadi dekhi. A se poore 10 + 20 + 15 = 45 min lage. B se sirf 20 + 15 = 35 min. A → B ka time B ke return mein dobara nahi judega.</p>
+<code>B ka estimate = 25 + 0.1 × (35 − 25) = 26</code>
+<p><b>Temporal Difference (TD).</b> Ab rewind karo. Tum abhi B par hi ho. Pehle 10 min ka proof hai, baaki journey ka sirf estimate hai. B ka purana estimate 25 tha, toh A se total time ka naya andaaza 10 + 25 = 35 hua.</p>
+<article><b>35 target hai. Stored prediction abhi bhi 30 hai.</b><p>10 minute baad tumhe lag raha hai ki pehle 5 minute kam soche the. Difference ka 10% accept karo.</p><code>Target y = 10 + 25 = 35<br>TD error δ = y − V(A) = 35 − 30 = 5<br>V(A) ← 30 + 0.1 × 5 = 30.5</code></article>
+<p>Temporal kyun? Do alag moments ki predictions compare ki hain. Dono ko same starting point par laane ke liye B ke remaining time mein A → B ka actual time joda.</p>
+<table><tr><th>A ka update</th><th>MC</th><th>TD(0)</th></tr><tr><td>Kab?</td><td>D par</td><td>B par</td></tr><tr><td>Target</td><td>10 + 20 + 15 = 45</td><td>10 + 25 = 35</td></tr><tr><td>New V(A)</td><td>31.5</td><td>30.5</td></tr></table>
+<p>Dhyaan do, <b>35 do baar</b> aaya. Ek B se actual time hai, doosra A ka TD target. Dono equal hona coincidence hai.</p>
+<h3>Agar B ka estimate bhi galat hai?</h3>
+<p>Jab B se C pahunchoge, B ko update karoge. Jab C se D pahunchoge, C ko actual 15 ka signal milega. Agli trip mein A ko improved B milega. Ek estimate se doosra estimate improve karna <b>bootstrapping</b> hai.</p>
+<article><b>Same journey phir chalao</b><p>Har trip mein A, B, C ko isi order mein update karo. Step size 0.1 hai.</p>
+<table><tr><th>Trip</th><th>V(A)</th><th>V(B)</th><th>V(C)</th></tr><tbody id="trips"><tr><td>0</td><td>30</td><td>25</td><td>10</td></tr></tbody></table>
+<p><button onclick="travel(1)">+1 trip</button> <button onclick="travel(10)">+10 trips</button> <button onclick="travel(100)">+100 trips</button> <button onclick="travel(0)">Reset</button></p>
+<code>Har trip same ho toh limits → 45, 35, 15</code></article>
+<p>Continuous journey mein end ka wait karte rahe toh standard episodic MC ko complete return kabhi nahi milega. TD har transition par seekh sakta hai.</p>
+<details><summary>Bias aur variance ka weighing machine example</summary><p>Actual weight 70 kg hai. Machine hamesha 65 dikhati hai. Bias = 65 − 70 = −5 kg. Readings kabhi badalti nahi, isliye variance = 0. Bias average mein systematic galti hai. Variance apne average ke around fluctuation hai.</p><p>Traffic mein MC targets 40, 60, 30, 70, 50 ho sakte hain. TD ke targets 39, 41, 40, 42, 38 hain. TD yahan stable hai, lekin mean 40 hai. Agar true expected time 50 hai toh bias −10 hai. B ke galat estimate ki wajah se aisa ho sakta hai.</p></details>
+<h2 id="core">03 &nbsp; V(A) = 5 hai. Ab jaana kidhar hai?</h2>
+<p>Sirf 5 se direction nahi pata chalti. Apne DP idea mein action ka index wapas lagao.</p>
+<code>dp[A][Right] = 8 &nbsp; · &nbsp; dp[A][Down] = 2</code>
+<p><b>Qπ(A, Right)</b> ka matlab pehla action Right fix karo, uske baad policy π follow karo. Average discounted return kitna milega? <b>Vπ(A)</b> mein pehla action bhi policy decide karti hai.</p>
+<div class="grid"><article><b>Coin toss</b><p>Dono actions ki probability aadhi hai.</p><code>Vπ(A) = 0.5 × 8 + 0.5 × 2 = 5</code></article><article><b>Best action abhi choose karo</b><p>Inhi estimates mein Right better hai.</p><code>max Q = 8<br>argmax Q = Right</code></article></div>
+<p>Optimal values ke liye V*(s) = maxₐ Q*(s,a). Agar outcomes random hain, Bellman equation mein possible rewards aur next states ka expectation aata hai.</p>
+<code>Q*(s,a) = E[r + γ(1−d) maxₐ′ Q*(s′,a′) | s,a]</code>
+<h2 id="ewa">04 &nbsp; Thoda sa update karein, EWA jaisa?</h2>
+<p>Right liya, reward 2 mila. Next state ki table mein [4, 10, 7] hai. Current entry 5 hai. γ = 0.9 aur learning rate α = 0.1 rakho.</p>
+<code>Target y = 2 + 0.9 × 10 = 11<br>Error δ = 11 − 5 = 6<br>New Q = 5 + 0.1 × 6 = 5.6</code>
+<p>5 se 11 ka distance 6 tha. Humne uska 10% move kiya. Isi ko rearrange karo toh tumhari exponentially weighted average (EWA) milti hai.</p>
+<code>Q ← Q + α(y − Q) = (1 − α)Q + αy</code>
+<details><summary>Explore karte hue Left le liya toh target mein 4 ya 10?</summary><p>Q-learning next state ka best estimate 10 use karega, chahe agent explore karke Left le. Target 11 hai. Ye off-policy hai. SARSA actually selected Left ki value 4 use karega. Target 2 + 0.9 × 4 = 5.6 hai. Ye on-policy hai.</p></details>
+<h2 id="deep">05 &nbsp; Jab dp[s][a] memory mein fit na ho</h2>
+<p>Atari ke chaar 84 × 84 grayscale frames mein ek pixel badla. Table ko ek nayi key mil gayi. Lekin robot ke liye situation shayad wahi hai. Har possible pixel combination ki entry banane ke bajay network ko similar situations mein patterns reuse karna sikhao.</p>
+<code>State S₁ → online network → [2, 5, 3]<br>Actions &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; &nbsp; Left, Right, Down</code>
+<p>Network ke outputs predicted returns hain. Negative bhi ho sakte hain. Greedy policy ne Right liya, toh training ke liye isi action ki prediction 5 uthao.</p>
+<blockquote>Ground truth label kahan se aayega?</blockquote>
+<p>Environment ne sirf reward 2 aur next state di. Label hum khud banayenge. Agar same network se S₂ ki value bhi nikali, toh S₁ ko improve karte waqt shared weights S₂ ka estimate bhi badal sakte hain. Agli baar target khisak sakta hai.</p>
+<div class="grid"><article><b>Online network θ</b><p>Current state par chosen action ki prediction deta hai. Optimizer har training step par iske weights update karta hai.</p></article><article><b>Target network θ⁻</b><p>Online ki frozen copy. Next state ka estimate deta hai. Har N steps ke baad fresh weights copy karte hain.</p></article></div>
+<p>Start mein weights same hain. Dono ko independently train nahi karte. Hamesha freeze rakhoge toh earlier states ko improved future estimates nahi milenge.</p>
+<h2 id="step">06 &nbsp; Same experience, do updates</h2>
+<section><b>S₁ → Right → S₂</b><p>Action order [Left, Right, Down]. Current estimates [2, 5, 3]. Next estimates [4, 10, 7]. Comparison ke liye table aur networks ko same starting values di hain.</p>
+<form id="controls"><label>Reward <input id="reward" type="range" min="-10" max="10" value="2"> <span id="rv">2</span></label>
+<label>γ <input id="gamma" type="range" min="0" max="1" step=".05" value=".9"> <span id="gv">0.9</span></label>
+<label><input id="terminal" type="checkbox"> Terminal</label><button type="reset">Reset</button></form>
+<output id="result" aria-live="polite">y = 2 + 0.9 × 10 = 11
+δ = 11 − 5 = 6</output></section>
+<div class="grid" style="margin-top:12px"><article><b>Tabular · dp[s][a]</b><p>α = 0.1. TD error ka 10% directly table entry mein add karo.</p><code>Q ← Q + αδ<br>= (1−α)Q + αy</code><output id="tab">Q′ = 5 + 0.1 × 6 = 5.6</output><p>Ye EWA update hai. Baaki entries same rehti hain.</p></article>
+<article><b>DQN · Q = wx ka toy example</b><p>x = 2, w = 2.5, SGD rate η = 0.01. Target constant rakho.</p><code>L = (y − Q)²<br>∂L/∂w = −2δx</code><output id="net">L = 36
+Gradient = −24
+w′ = 2.74
+Q′ = 2 × 2.74 = 5.48</output></article></div>
+<p><b>5.6 aur 5.48 alag kyun?</b> Is linear example mein Q′ = Q + 2ηx²δ. Effective step 0.08 hai, table mein 0.1. Deep network mein shared weights ki wajah se doosre states ki predictions bhi badal sakti hain.</p>
+<p><b>Try karo</b> — Terminal select karo. Reward 2 hi rakho. Target 11 se 2 ho jaata hai, isliye ab prediction 5 se neeche jaati hai. Terminal par future reward zero hai.</p>
+<details open><summary>Mujhe laga DQN mein bhi Q ko directly EWA se nikalte hain.</summary>
+<p>Table mein Q khud editable number hai. Agar loss ½(y − Q)² ho aur y fixed ho, toh gradient Q − y hai. Direct descent karo toh Q ← Q − α(Q − y). Ye exactly EWA hai.</p>
+<p>DQN mein Q ek output hai. Model ke paas editable number w hai. Upar default example mein loss (11 − 5)² = 36 hai. Q ke respect mein gradient −12 hai. Weight ke respect mein chain rule se −12 × 2 = −24.</p>
+<code>w′ = 2.5 − 0.01 × (−24) = 2.74<br>Q′ = 2.74 × 2 = 5.48<br>New loss = (11 − 5.48)² ≈ 30.47</code>
+<p>Wahi example repeat karne par is toy model mein prediction 11 ki taraf jaayegi. 11 khud ek estimate hai. Optimal value hone ki guarantee nahi hai.</p></details>
+<h3>Terminal par sirf reward kyun?</h3><p>Trophy mil gayi toh aage koi action nahi hai. Reward 10 mila toh y = 10. Upar reward ko 10 par le jao aur Terminal select karke dekho.</p>
+<code>y = r + γ(1 − d) maxₐ′ Q(s′,a′,θ⁻)<br>d = 1 for terminal, otherwise 0</code>
+<article><b>Reward peeche kaise jaata hai?</b><p>A → B → C → terminal. Rewards 0, 0, 10. γ = 0.9. Zero initialization, one action per state aur har sync se pehle perfect fitting assume karo.</p><code>Q(A), Q(B), Q(C)<br>Sync 1 &nbsp; (0, 0, 10)<br>Sync 2 &nbsp; (0, 9, 10)<br>Sync 3 &nbsp; (8.1, 9, 10)</code><p>Bootstrapping se earlier states ko signal milta hai. Backpropagation ek training step mein loss se weight gradients nikalta hai.</p></article>
+<h2 id="memory">07 &nbsp; Highway ke 100 almost identical frames</h2>
+<p>Car har frame mein 10 cm aage badhi. Agar lagataar inhi frames par training karo, toh gradients bhi similar ho sakte hain. Parking aur rain ka experience beech mein kaise laayein?</p>
+<code>buffer.append((state, action, reward, next_state, terminal))<br>batch = random.sample(buffer, 64)</code>
+<p>Replay se purane experiences reuse hote hain aur minibatch mein temporal correlation kam hota hai. Lekin buffer mein 90% highway hai toh uniform sampling mein average 90% highway hi rahega.</p>
+<h3>Accident risky hai. Uska weight kam kyun karein?</h3>
+<p>Socho 100 experiences mein 10 accidents hain. High TD errors ki wajah se prioritized replay (PER) accidents ko 50% probability se sample kar raha hai. Ek accident pehle se 5 guna frequently aa raha hai.</p>
+<table><tr><th>Experience</th><th>Buffer</th><th>Sample</th><th>Correction</th></tr><tr><td>Normal</td><td>90%</td><td>50%</td><td>0.9 / 0.5 = 1.8</td></tr><tr><td>Accident</td><td>10%</td><td>50%</td><td>0.1 / 0.5 = 0.2</td></tr></table>
+<p>Normal loss 2 aur accident loss 10 maan lo. Category ke andar uniform sampling hai.</p>
+<code>Uniform = 0.9 × 2 + 0.1 × 10 = 2.8<br>PER = 0.5 × 2 + 0.5 × 10 = 6<br>Corrected = 0.5 × 1.8 × 2 + 0.5 × 0.2 × 10 = 2.8</code>
+<p>Har accident sample ka gradient chhota kiya, lekin sample 5 guna baar aaya. Full correction ke baad expected gradient mein accident ka coefficient 0.5 × 0.2 = 0.1 hi hai. Actual direction dono groups ke gradient vectors par depend karti hai.</p>
+<p><b>Phir fayda kya hua?</b> Do independent draws mein ek bhi accident na milne ki probability uniform mein 0.9² = 81% hai. PER mein 0.5² = 25%. Informative experience zyada regularly dikh sakta hai. Variance kam hogi ya nahi, gradients par depend karega.</p>
+<p><b>Teen alag decisions.</b> Accident kitna bura hai? Reward design. Kis example ko baar-baar dekhein? Replay priority. Uniform replay jaisa average gradient chahiye? Importance sampling. Prediction error ko extra weight dena ek alag training objective hai.</p>
+<h2 id="code">08 &nbsp; PyTorch mein wahi steps</h2><p>Ek batch mein har row ka apna S₁, chosen action aur S₂ hai. Pehle online se prediction uthao, phir target se y banao. Neeche training loop ka core hai.</p>
+<pre># PyTorch · training loop se pehle ek baar
+target.load_state_dict(online.state_dict())
+target.eval()
+
+# Replay batch: s, s2 [B, ...]; a, r, terminal [B]
+# a is long, terminal is bool. step starts at 1.
+q = online(s).gather(1, a[:, None]).squeeze(1)
+with torch.no_grad():
+    best = target(s2).amax(dim=1)
+    y = r + gamma * (~terminal).float() * best
+
+loss = (y - q).square().mean()
+optimizer.zero_grad()
+loss.backward()
+optimizer.step()  # optimizer owns online parameters only
+
+if step % sync_every == 0:
+    target.load_state_dict(online.state_dict())</pre>
+<p><b>gather</b> har row se actual action ki prediction leta hai. <b>no_grad</b> target se gradient flow rokta hai. <b>Periodic copy</b> kuch steps tak target estimates stable rakhti hai. External time limit par episode truncate ho toh valid final observation se bootstrap karo.</p>
+<h2 id="quiz">09 &nbsp; Interview practice</h2>
+<p>Pehle khud answer do, phir question kholo.</p>
+<details><summary>Q-learning off-policy kyun hai?</summary>Behaviour ε-greedy ho sakta hai, lekin target greedy max use karta hai. SARSA next actually sampled action ki value use karta hai.</details>
+<details><summary>Target freeze karna aur detach karna same hai?</summary>Detach current backward pass mein target ko constant rakhta hai. Frozen copy multiple updates tak target parameters ko unchanged rakhti hai. Sirf online output detach karne par next step mein target phir badal sakta hai.</details>
+<details><summary>Double DQN mein max kaise badalta hai?</summary>Noisy estimates ka max overly optimistic ho sakta hai. Online network action choose karta hai aur target network us action ko evaluate karta hai.<code>a* = argmaxₐ Qonline(s′,a)<br>y = r + γ(1−d) Qtarget(s′,a*)</code></details>
+<details><summary>PER mein accident ka weight kam kyun karte hain?</summary>Uniform replay mein 10% aur sampled batch distribution mein 50% accidents hon toh full correction ka weight 0.1/0.5 = 0.2 hai. Isse average gradient mein oversampling ka effect cancel hota hai. Accident ki cost reward design se aati hai. High TD error surprise dikhata hai, risk ka direct measure nahi.<code>P(i) ∝ (|δᵢ| + ε)ᵅ<br>wᵢ = (1 / (N P(i)))ᵝ</code>Yahan α priority ki strength hai. β = 1 full correction hai. Useful sampling gradient variance kam kar sakti hai, guarantee nahi.</details>
+<details><summary>Loss gir raha hai. Kya policy better ho rahi hai?</summary>Zaroori nahi. Replay targets inaccurate ho sakte hain. Alag evaluation episodes mein greedy return track karo. Q-values explode hon toh reward scale, terminal mask, learning rate aur sync interval check karo. Function approximation, bootstrapping aur off-policy learning ka combination unstable ho sakta hai.</details>
+<footer><button onclick="window.print()">Print / Save PDF</button> &nbsp; ML Journal · Q-learning &amp; DQN</footer>
+</main><script>
+let n=0,a=30,b=25,c=10
+function travel(k){
+const body=document.getElementById('trips')
+if(!k){n=0;a=30;b=25;c=10;body.innerHTML=''}
+for(let i=0;i<k;i++){a+=.1*(10+b-a);b+=.1*(20+c-b);c+=.1*(15-c);n++}
+const row=body.insertRow()
+for(const v of [n,a.toFixed(2),b.toFixed(2),c.toFixed(2)])row.insertCell().textContent=v
+if(body.rows.length>5)body.deleteRow(0)
+}
+
+const el=id=>document.getElementById(id), fmt=x=>+x.toFixed(5)
+function update(){
+const r=+el('reward').value,g=+el('gamma').value,t=el('terminal').checked
+const y=r+(t?0:g*10),d=y-5,w=2.5+.04*d
+el('rv').textContent=r
+el('gv').textContent=g
+el('result').textContent='y = '+r+(t?' (terminal)':' + '+g+' × 10')+' = '+fmt(y)+'\nδ = '+fmt(y)+' − 5 = '+fmt(d)
+el('tab').textContent='Q′ = 5 + 0.1 × ('+fmt(d)+') = '+fmt(5+.1*d)
+el('net').textContent='L = '+fmt(d*d)+'\nGradient = '+fmt(-4*d)+'\nw′ = 2.5 − 0.01 × ('+fmt(-4*d)+') = '+fmt(w)+'\nQ′ = 2 × '+fmt(w)+' = '+fmt(2*w)
+}
+el('controls').oninput=update
+el('controls').onreset=()=>setTimeout(update,0)
+update()
+let opened=[]
+window.onbeforeprint=()=>{opened=[...document.querySelectorAll('details:not([open])')];opened.forEach(x=>x.open=true)}
+window.onafterprint=()=>opened.forEach(x=>x.open=false)
+</script></body></html>
