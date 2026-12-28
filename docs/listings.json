@@ -1,11 +1,15 @@
 [
   {
-    "listing": "/blog/index.html",
-    "items": []
+    "listing": "/experiments/index.html",
+    "items": [
+      "/experiments/what-a-char-rnn-remembers.html",
+      "/experiments/does-attention-help-an-rnn.html"
+    ]
   },
   {
     "listing": "/notes.html",
     "items": [
+      "notes/monte-carlo-rl-from-scratch.html",
       "notes/q-learning-frozenlake-taxi.html",
       "notes/lunar-lander-ppo.html",
       "notes/smol-rnn.html",
@@ -24,10 +28,7 @@
     ]
   },
   {
-    "listing": "/experiments/index.html",
-    "items": [
-      "/experiments/what-a-char-rnn-remembers.html",
-      "/experiments/does-attention-help-an-rnn.html"
-    ]
+    "listing": "/blog/index.html",
+    "items": []
   }
 ]
