@@ -1,3 +1,7 @@
+- path: notes/monte-carlo-rl-from-scratch.ipynb
+  title: "Monte Carlo RL from scratch"
+  description: "A Tic-Tac-Toe agent built with NumPy, Monte Carlo control, epsilon-greedy exploration, and interview questions on episodic learning."
+  categories: [from scratch, reinforcement learning]
 - path: notes/q-learning-frozenlake-taxi.ipynb
   title: "Q-learning on FrozenLake and Taxi: Hugging Face Deep RL course, unit 2"
   description: "Unit 2 of the Hugging Face Deep RL course with my cells filled in: a Q-table agent written with NumPy, trained on FrozenLake and then on Taxi. The explanations are the course's. I ran it on Colab, which did not save the outputs."
