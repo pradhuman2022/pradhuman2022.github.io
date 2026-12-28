@@ -487,14 +487,14 @@
     "href": "notes.html",
     "title": "Notebooks",
     "section": "",
-    "text": "A 2-input network with three ReLU hidden layers. Every neuron is drawn over the same input square, so you can watch the decision boundary bend as it trains.\n\n\n\n\n\n\n\n\n\n\n\n\n\nRun different optimizers on a non-convex loss surface J(w, b) and compare the paths they take.\n\n\n\n\n\nNo matching items"
+    "text": "A Hinglish cheatsheet. Change the reward and discount factor to see how a Q-table and a neural network learn from the same experience.\n\n\n\n\n\n\n\n\n\n\n\n\n\nA 2-input network with three ReLU hidden layers. Every neuron is drawn over the same input square, so you can watch the decision boundary bend as it trains.\n\n\n\n\n\n\n\n\n\n\n\n\n\nRun different optimizers on a non-convex loss surface J(w, b) and compare the paths they take.\n\n\n\n\n\nNo matching items"
   },
   {
     "objectID": "notes.html#interactive",
     "href": "notes.html#interactive",
     "title": "Notebooks",
     "section": "",
-    "text": "A 2-input network with three ReLU hidden layers. Every neuron is drawn over the same input square, so you can watch the decision boundary bend as it trains.\n\n\n\n\n\n\n\n\n\n\n\n\n\nRun different optimizers on a non-convex loss surface J(w, b) and compare the paths they take.\n\n\n\n\n\nNo matching items"
+    "text": "A Hinglish cheatsheet. Change the reward and discount factor to see how a Q-table and a neural network learn from the same experience.\n\n\n\n\n\n\n\n\n\n\n\n\n\nA 2-input network with three ReLU hidden layers. Every neuron is drawn over the same input square, so you can watch the decision boundary bend as it trains.\n\n\n\n\n\n\n\n\n\n\n\n\n\nRun different optimizers on a non-convex loss surface J(w, b) and compare the paths they take.\n\n\n\n\n\nNo matching items"
   },
   {
     "objectID": "notes.html#trained-models",
