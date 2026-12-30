@@ -1,3 +1,7 @@
+- path: notes/temporal-difference-rl-from-scratch.ipynb
+  title: "Temporal Difference RL from scratch"
+  description: "A Tic-Tac-Toe agent trained with tabular Q-learning, epsilon-greedy exploration, and temporal difference updates after each move and opponent response."
+  categories: [from scratch, reinforcement learning]
 - path: notes/monte-carlo-rl-from-scratch.ipynb
   title: "Monte Carlo RL from scratch"
   description: "A Tic-Tac-Toe agent built with NumPy, Monte Carlo control, epsilon-greedy exploration, and interview questions on episodic learning."
