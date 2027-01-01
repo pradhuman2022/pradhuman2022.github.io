@@ -1,3 +1,7 @@
+- path: notes/dqn-from-scratch.ipynb
+  title: "DQN from scratch"
+  description: "A Tic-Tac-Toe agent built with PyTorch, experience replay, a target network, and deep Q-learning. Includes training outputs and a playable agent."
+  categories: [from scratch, reinforcement learning]
 - path: notes/temporal-difference-rl-from-scratch.ipynb
   title: "Temporal Difference RL from scratch"
   description: "A Tic-Tac-Toe agent trained with tabular Q-learning, epsilon-greedy exploration, and temporal difference updates after each move and opponent response."
